@@ -62,11 +62,16 @@ New for Deckboy 0.99.428:
 - **VJ Ableton Link:** join, leave or toggle the Link session. VJ quantise now waits for the next beat, or 1, 2 or 4 bars.
 - **Shader:** load a `.fs` (ISF) file as a cue (only when Companion runs on the Deckboy computer), set an input of the selected shader cue, or give a number input an LFO.
 - **Lumia:** set any control of the selected Lumia cue, or give a slider an LFO.
+- **Illusion:** set any control of the selected Illusion cue (shape, form, flow, palette, sizes, colours), or give a slider an LFO.
 - **Voice:** make the selected Voice cue say a text, pick its character, words or sounds, and set pitch, size and breath for the `CUSTOM` character.
 - **Captions:** live captions on or off, what they listen to, which outputs show them, lines and size. Make captions for the selected cue. Subtitles on the live cue on or off.
 - **Pad:** the phone's X/Y pad. Put it at a point, let go, hold or latch, and set which controls it moves.
 - **Render to file:** open or close the Render window, or cancel a running render. Deckboy starts a render only from its own computer, so there is no Start action.
 - **Edge blend:** set a whole row of projectors in one press.
+- **Surf:** throw a beach thing or a cue in, a new beach, clear the water, music on or off, and the sky (day, sunset, night).
+- **Mega Ripple:** drop rings into every Mega Ripple on air.
+- **Output mirror:** mirror the focused output horizontally, vertically, both, or off.
+- **Desk layout:** switch to a saved layout by name. **Rename playlist:** name the focused playlist.
 
 Some commands work only on the Deckboy computer itself, for safety: `RENDER START`, `SUBTITLE CONVERT`, `SHADER LOAD`, and the test commands (`CLICK`, `KEY`, `TYPE`, and others). The **Custom command** action cannot run them from another computer.
 
