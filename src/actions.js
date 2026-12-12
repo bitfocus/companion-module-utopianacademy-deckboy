@@ -26,8 +26,13 @@ const LUMIA_NO_LFO = ['palette', 'mode', 'topbottom', 'listens']
 // The Illusion controls ILLUSION takes by name; the pickers and FLIP have no oscillator.
 const ILLUSION_CONTROLS = [
 	'shape', 'form', 'flow', 'flip', 'palette', 'size', 'count', 'edge', 'speed', 'centrex', 'centrey',
-	'grey', 'hue1', 'hue2',
+	'grey', 'hue1', 'hue2', 'rotation',
 ]
+// Layer styles (Deckboy 0.99.432): STYLE <style> ON|OFF, their numbers, their colours.
+const STYLE_KINDS = ['border', 'shadow', 'glow', 'corners', 'inner-shadow', 'inner-glow', 'bevel', 'overlay', 'gradient']
+const STYLE_SETTINGS = ['size', 'distance', 'angle', 'softness', 'darkness', 'strength', 'radius']
+const STYLE_COLOURS = ['border', 'shadow', 'glow', 'inner-glow', 'overlay', 'gradient-from', 'gradient-to']
+const named = (ids) => ids.map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1).replace('-', ' ') }))
 const ILLUSION_NO_LFO = ['shape', 'form', 'flow', 'flip', 'palette']
 
 export function buildActions(self) {
@@ -126,6 +131,8 @@ export function buildActions(self) {
 			{ id: 'sync', label: 'Follow the tempo' },
 			{ id: 'beats', label: 'Cycle length in beats' },
 			{ id: 'listen', label: 'Listens to: auto, playlist or input (audio shapes)' },
+			{ id: 'amount', label: 'Amount 0-100 (Pulse, Spring, Stairs, Stutter, Clock)' },
+			{ id: 'spin', label: 'Spin right or left (angles only)' },
 		],
 	})
 	const onOffOption = () => ({
@@ -1349,10 +1356,127 @@ export function buildActions(self) {
 		},
 
 		// -- Illusion ---------------------------------------------------------
+		style_switch: {
+			name: 'Layer style: on or off',
+			description: 'A style on the selected picture cue (video included).',
+			options: [
+				{ type: 'dropdown', disableAutoExpression: true, label: 'Style', id: 'kind', default: 'border', choices: named(STYLE_KINDS) },
+				onOffOption(),
+			],
+			callback: async ({ options }) => send(`STYLE ${choice(options.kind, 'border')} ${choice(options.state, 'on')}`),
+		},
+		style_set: {
+			name: 'Layer style: set a number',
+			description: 'Sizes are a share of the picture\'s short side; angle in degrees; darkness and strength 0-100.',
+			options: [
+				{ type: 'dropdown', disableAutoExpression: true, label: 'Style', id: 'kind', default: 'shadow', choices: named(STYLE_KINDS) },
+				{ type: 'dropdown', disableAutoExpression: true, label: 'Setting', id: 'what', default: 'size', choices: named(STYLE_SETTINGS) },
+				{ type: 'textinput', label: 'Value', id: 'value', default: '5', useVariables: true },
+			],
+			callback: async ({ options }) => {
+				const value = String(options.value ?? '').trim()
+				if (value.length > 0) send(`STYLE ${choice(options.kind, 'shadow')} ${choice(options.what, 'size')} ${value}`)
+				else self.log('warn', 'Layer style: no value given')
+			},
+		},
+		style_colour: {
+			name: 'Layer style: colour',
+			options: [
+				{ type: 'dropdown', disableAutoExpression: true, label: 'Which', id: 'which', default: 'border', choices: named(STYLE_COLOURS) },
+				{ type: 'textinput', label: 'Colour (#rrggbb)', id: 'colour', default: '#ffffff', useVariables: true },
+			],
+			callback: async ({ options }) => {
+				const colour = String(options.colour ?? '').trim()
+				if (colour.length > 0) send(`STYLE COLOUR ${choice(options.which, 'border')} ${colour}`)
+				else self.log('warn', 'Layer style colour: no colour given')
+			},
+		},
+		style_clear: simple('Layer style: clear all styles', 'STYLE CLEAR'),
+		wiggle: {
+			name: 'Wiggle (bob and tilt the selected picture)',
+			options: [
+				{
+					type: 'dropdown',
+					disableAutoExpression: true,
+					label: 'State',
+					id: 'state',
+					default: 'toggle',
+					choices: [
+						{ id: 'toggle', label: 'Toggle' },
+						{ id: 'on', label: 'On' },
+						{ id: 'off', label: 'Off' },
+					],
+				},
+			],
+			callback: async ({ options }) => send(`WIGGLE ${choice(options.state, 'toggle').toUpperCase()}`),
+		},
+		geometry_spin: {
+			name: 'Rotation: spin',
+			description: 'The selected cue\'s rotation oscillator turns it round and round, one whole turn each cycle.',
+			options: [
+				{
+					type: 'dropdown',
+					disableAutoExpression: true,
+					label: 'Way',
+					id: 'way',
+					default: 'right',
+					choices: [
+						{ id: 'right', label: 'Right' },
+						{ id: 'left', label: 'Left' },
+					],
+				},
+			],
+			callback: async ({ options }) => send(`GEOLFO ROTATION SPIN ${choice(options.way, 'right').toUpperCase()}`),
+		},
+		pro_player: {
+			name: 'Pro Player: a player',
+			description: 'The Pro Player layout\'s PREVIEW or PROGRAM player. Speed takes 0.0001 to 10.',
+			options: [
+				{
+					type: 'dropdown',
+					disableAutoExpression: true,
+					label: 'Player',
+					id: 'player',
+					default: 'preview',
+					choices: [
+						{ id: 'preview', label: 'Preview' },
+						{ id: 'program', label: 'Program' },
+					],
+				},
+				{
+					type: 'dropdown',
+					disableAutoExpression: true,
+					label: 'Action',
+					id: 'action',
+					default: 'play',
+					choices: [
+						{ id: 'play', label: 'Play' },
+						{ id: 'pause', label: 'Pause' },
+						{ id: 'start', label: 'Go to IN' },
+						{ id: 'end', label: 'Go to OUT' },
+						{ id: 'step', label: 'Frame step' },
+						{ id: 'speed', label: 'Speed (value)' },
+						{ id: 'seek', label: 'Seek (seconds)' },
+						{ id: 'in', label: 'Set IN (preview)' },
+						{ id: 'out', label: 'Set OUT (preview)' },
+					],
+				},
+				{ type: 'textinput', label: 'Value (speed or seconds)', id: 'value', default: '', useVariables: true },
+			],
+			callback: async ({ options }) => {
+				const action = choice(options.action, 'play')
+				const value = String(options.value ?? '').trim()
+				if ((action === 'SPEED' || action === 'SEEK') && value.length === 0) {
+					self.log('warn', `Pro Player ${action}: no value given`)
+					return
+				}
+				send(`PROPLAYER ${choice(options.player, 'preview')} ${action}${value && (action === 'SPEED' || action === 'SEEK') ? ' ' + value : ''}`)
+			},
+		},
 		illusion_set: {
 			name: 'Illusion: set a control',
 			description:
-				'For the selected Illusion cue. Shape: drift, ouchi, cafe, vanish, grid or dancer. Form: leaf, petal, scale or ring. Flow: turn, out, in or wave. Palette: classic, theme or hues. Flip: on or off. Hue1 and Hue2 take 0 to 360; the rest take 0 to 100.',
+				'For the selected Illusion cue. Shape: drift, ouchi, cafe, vanish, grid or dancer. Form: leaf, petal, scale or ring. Flow: turn, out, in or wave. Palette: classic, theme or hues. Flip: on or off. Hue1, Hue2 and Rotation take 0 to 360; the rest take 0 to 100.',
 			options: [
 				{
 					type: 'dropdown',
@@ -1737,6 +1861,94 @@ export function buildActions(self) {
 			description: 'Drops rings into every Mega Ripple on air.',
 			options: [{ type: 'number', label: 'Rings', id: 'count', default: 1, min: 1, max: 8 }],
 			callback: ({ options }) => send(`RIPPLE DROP ${Math.min(8, Math.max(1, Number(options.count) || 1))}`),
+		},
+		// Deckboy 0.99.432: each output its own transition, the monitor's
+		// output, group cues, the spoken countdown, crew pages and INFO.
+		output_transition: {
+			name: 'Output: its own transition',
+			description: "PLAYLIST'S takes the take's transition; CUT or a style with a time wins on that output. Selects the output first.",
+			options: [
+				{ type: 'number', label: 'Output', id: 'output', default: 1, min: 1, max: 16, asInteger: true },
+				{
+					type: 'dropdown',
+					disableAutoExpression: true,
+					label: 'Transition',
+					id: 'mode',
+					default: 'playlist',
+					choices: [
+						{ id: 'playlist', label: "Playlist's" },
+						{ id: 'cut', label: 'Cut' },
+						{ id: 'crossfade', label: 'Dissolve' },
+						{ id: 'dipblack', label: 'Dip to black' },
+						{ id: 'dipwhite', label: 'Dip to white' },
+					],
+				},
+				{ type: 'number', label: 'Seconds (dissolves and dips)', id: 'seconds', default: 1, min: 0, max: 10, step: 0.1 },
+			],
+			callback: async ({ options }) => {
+				const output = Math.max(1, Math.round(Number(options.output) || 1))
+				const mode = String(options.mode ?? 'playlist')
+				send(`OUTPUT SELECT ${output}`)
+				if (mode === 'playlist' || mode === 'cut') send(`OUTPUT TRANSITION ${mode.toUpperCase()}`)
+				else send(`OUTPUT TRANSITION ${mode.toUpperCase()} ${Math.min(10, Math.max(0, Number(options.seconds) || 0))}`)
+			},
+		},
+		output_monitor: {
+			name: "Desk monitor: which output it shows",
+			description: "0 gives the monitor back to the playlist's own output.",
+			options: [{ type: 'number', label: 'Output (0 = the playlist\'s)', id: 'output', default: 0, min: 0, max: 16, asInteger: true }],
+			callback: async ({ options }) => {
+				const n = Math.max(0, Math.round(Number(options.output) || 0))
+				send(n === 0 ? 'OUTPUT MONITOR PLAYLIST' : `OUTPUT MONITOR ${n}`)
+			},
+		},
+		group_make: {
+			name: 'Group cues: make a group of the selected cues',
+			options: [],
+			callback: async () => send('CUEGROUP MAKE'),
+		},
+		group_ungroup: {
+			name: 'Group cues: ungroup',
+			options: [],
+			callback: async () => send('CUEGROUP UNGROUP'),
+		},
+		group_mode: {
+			name: 'Group cues: how the group plays',
+			options: [
+				{
+					type: 'dropdown',
+					disableAutoExpression: true,
+					label: 'Plays',
+					id: 'mode',
+					default: 'sequence',
+					choices: ['sequence', 'layers', 'mosaic', 'timeline', 'multiout'].map((id) => ({ id, label: id.toUpperCase() })),
+				},
+			],
+			callback: async ({ options }) => send(`CUEGROUP MODE ${choice(options.mode, 'sequence')}`),
+		},
+		spoken: {
+			name: 'Spoken countdown: on or off',
+			options: [onOffOption()],
+			callback: async ({ options }) => send(`SPOKEN ${choice(options.state, 'on')}`),
+		},
+		crew: {
+			name: 'Crew pages: on or off',
+			options: [onOffOption()],
+			callback: async ({ options }) => send(`CREW ${choice(options.state, 'on')}`),
+		},
+		info: {
+			name: 'INFO panel: open, close or toggle',
+			options: [
+				{
+					type: 'dropdown',
+					disableAutoExpression: true,
+					label: 'INFO',
+					id: 'state',
+					default: 'toggle',
+					choices: ['open', 'close', 'toggle'].map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) })),
+				},
+			],
+			callback: async ({ options }) => send(`INFO ${choice(options.state, 'toggle')}`),
 		},
 		output_flip: {
 			name: 'Output mirror',
